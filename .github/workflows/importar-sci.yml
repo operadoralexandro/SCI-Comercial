@@ -1,0 +1,47 @@
+name: Importar SCI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/importar-sci.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Preparar repositório
+        uses: actions/checkout@v4
+
+      - name: Baixar pacote verificado da SCI
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          curl --fail --location --retry 3 \
+            "https://sci-comercial.barrugas.chatgpt.site/SCI-Comercial.zip" \
+            --output /tmp/SCI-Comercial.zip
+
+          echo "8d249f944eff8d08f5a019692bba210d2b8cfa067f73b6fa639575abacbaa92f  /tmp/SCI-Comercial.zip" | sha256sum --check --strict
+          unzip -q -o /tmp/SCI-Comercial.zip -d .
+
+      - name: Publicar arquivos importados
+        shell: bash
+        run: |
+          git config user.name "SCI Automation"
+          git config user.email "actions@github.com"
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração encontrada."
+            exit 0
+          fi
+
+          git commit -m "Importar código inicial da SCI"
+          git push
